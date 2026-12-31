@@ -5,9 +5,9 @@ gathers the inputs, and a **transparent statistical engine** (bivariate Poisson 
 the **Dixon-Coles** low-score correction + Monte Carlo) turns them into calibrated
 probabilities. Built around the **2026 World Cup**, but the engine is general.
 
-This generalises a hand-built model that already worked: for Brazil vs Morocco it
-called the most likely scoreline (1-1) and the low-scoring profile correctly. `footy`
-turns that one-off into a repeatable, automated, auditable pipeline.
+It started as a hand-built model for a single match, Brazil vs Morocco. `footy` turns
+that one-off into a repeatable, automated, auditable pipeline that forecasted 94 matches
+of the 2026 World Cup before kickoff ([results](#does-it-work)).
 
 > ℹ️ **Informational model output — not betting advice.** No guarantees of accuracy.
 
@@ -91,7 +91,8 @@ mid-tournament), ranks groups by the FIFA criteria (points → GD → GF →
 head-to-head), advances the top two plus the eight best third-placed teams, then
 runs a strength-seeded knockout bracket (each tie via 90′ → extra time →
 shootout). Output is each team's probability of advancing and of reaching every
-round up to the title (latest run in [`tournament/`](tournament/)):
+round up to the title. This is the run of June 14, 2026, early in the group stage
+(full output in [`tournament/`](tournament/)):
 
 | Team | Champion | Final | Semi |
 |---|---|---|---|
@@ -101,9 +102,32 @@ round up to the title (latest run in [`tournament/`](tournament/)):
 | Morocco | 6.0% | 11.6% | 21.9% |
 | Brazil | 5.2% | 10.8% | 20.9% |
 
-### Does it work? (backtest)
+### Does it work?
 
-On the **2022 World Cup** (164 matches, prior fit data-as-of, no look-ahead):
+**Live, 2026 World Cup.** 94 of the 104 matches were forecast before kickoff and graded
+afterwards. The pipeline did not cover the other 10, all from the first days of the
+group stage.
+
+| Forecast (same 94 matches) | RPS ↓ | Hit rate |
+|---|---|---|
+| **footy** | **0.151** | **69%** |
+| base rates of those same matches | 0.231 | 48% |
+| uniform (1/3) | 0.242 | - |
+
+Log-loss was 0.808 and the Brier score 0.470. The scoreboard is in
+[`REPORT.md` on the deploy branch](https://github.com/adonai007/repo/blob/render-deploy-2026-06-22/REPORT.md),
+and every forecast, with its timestamp and result, is in that branch's
+`predictions/ledger.parquet`.
+
+Two things to keep in mind when reading those numbers:
+
+- **They measure the statistical engine, not the LLM layer.** 92 of the 94 forecasts used
+  the statistical prior alone, and only 2 went through the deep-research step. That is
+  too few to say whether the research layer improves the forecasts.
+- **94 matches is a small sample.** The model had a higher error on the backtest below.
+
+**Backtest, 2022.** The 164 FIFA World Cup matches played in 2022: 100 qualifiers and the
+64 matches of the finals. The prior is fitted only on data from before the first of them.
 
 | Forecast | RPS ↓ | Log-loss ↓ | Hit rate |
 |---|---|---|---|
@@ -111,10 +135,9 @@ On the **2022 World Cup** (164 matches, prior fit data-as-of, no look-ahead):
 | base-rate baseline | 0.232 | 1.030 | 49% |
 | uniform (1/3) | 0.245 | 1.099 | 49% |
 
-56% accuracy is squarely in the state-of-the-art band (56–58%) and the model
-beats both trivial baselines on every metric.
+The model beats both simple baselines on every metric.
 
-Reproduce the validated Brazil vs Morocco result:
+Reproduce the original Brazil vs Morocco forecast:
 
 ```
 $ footy predict --params examples/bra_mar/params.json
